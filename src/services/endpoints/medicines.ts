@@ -38,4 +38,11 @@ export const medicineApi = {
     const response = await api.delete<ApiResponse<null>>(`/admin/medicines/${id}`);
     return response.data;
   },
+
+  bulkCreate: async (count = 500): Promise<ApiResponse<{ inserted: number }>> => {
+    const response = await api.post<ApiResponse<{ inserted: number }>>('/admin/medicines/bulk', null, {
+      params: { count },
+    });
+    return response.data;
+  },
 };

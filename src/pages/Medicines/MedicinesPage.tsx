@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   RefreshCw,
+  Database,
 } from 'lucide-react';
 import { Medicine } from '../../types';
 import { medicineApi } from '../../services/endpoints/medicines';
@@ -40,13 +41,32 @@ export const MedicinesPage: React.FC = () => {
   const [medicineToDelete, setMedicineToDelete] = useState<Medicine | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  // Bulk add state
+  const [isBulkDialogOpen, setIsBulkDialogOpen] = useState(false);
+  const [isBulkAdding, setIsBulkAdding] = useState(false);
+
   // Debounce search input
   useEffect(() => {
     const handler = setTimeout(() => {
       setDebouncedSearch(search);
       setPage(1);
     }, 350);
-    return () => clearTimeout(handler);
+    const handleBulkAddConfirm = async () => {
+    setIsBulkAdding(true);
+    try {
+      await medicineApi.bulkCreate(500);
+      setIsBulkDialogOpen(false);
+      setPage(1);
+      await fetchMedicines();
+    } catch (err: unknown) {
+      const errObj = err as { message?: string };
+      setError(errObj.message || 'Failed to bulk add medicines.');
+    } finally {
+      setIsBulkAdding(false);
+    }
+  };
+
+  return () => clearTimeout(handler);
   }, [search]);
 
   const fetchMedicines = useCallback(async () => {
@@ -105,6 +125,21 @@ export const MedicinesPage: React.FC = () => {
     }
   };
 
+  const handleBulkAddConfirm = async () => {
+    setIsBulkAdding(true);
+    try {
+      await medicineApi.bulkCreate(500);
+      setIsBulkDialogOpen(false);
+      setPage(1);
+      await fetchMedicines();
+    } catch (err: unknown) {
+      const errObj = err as { message?: string };
+      setError(errObj.message || 'Failed to bulk add medicines.');
+    } finally {
+      setIsBulkAdding(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header & Controls */}
@@ -117,9 +152,18 @@ export const MedicinesPage: React.FC = () => {
             Registered drug catalog and compositions ({totalCount} total)
           </p>
         </div>
-        <Button onClick={handleCreate} className="shadow-sm">
-          <Plus size={16} className="mr-1.5" /> Add Medicine
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setIsBulkDialogOpen(true)}
+            className="shadow-sm"
+          >
+            <Database size={16} className="mr-1.5" /> Bulk Add 500
+          </Button>
+          <Button onClick={handleCreate} className="shadow-sm">
+            <Plus size={16} className="mr-1.5" /> Add Medicine
+          </Button>
+        </div>
       </div>
 
       {/* Filter / Search Bar */}
@@ -276,6 +320,18 @@ export const MedicinesPage: React.FC = () => {
         isLoading={isDeleting}
         onConfirm={handleDeleteConfirm}
         onCancel={() => setIsDeleteDialogOpen(false)}
+      />
+
+      {/* Bulk Add Confirmation */}
+      <ConfirmDialog
+        isOpen={isBulkDialogOpen}
+        title="Bulk Add 500 Medicines"
+        message="This will insert 500 sample medicine formulations into the MongoDB database for testing. Continue?"
+        confirmLabel="Add 500 Medicines"
+        confirmVariant="primary"
+        isLoading={isBulkAdding}
+        onConfirm={handleBulkAddConfirm}
+        onCancel={() => setIsBulkDialogOpen(false)}
       />
     </div>
   );
